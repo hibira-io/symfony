@@ -314,7 +314,14 @@ hibira:
         paths: { '/drop': presale }
         # lang: ja
         # previous_secret: '%env(HIBIRA_PREVIOUS_SECRET)%'
+        # fail_open: true          # let visitors in if the waiting page can't be reached
+        # fail_open_timeout: 1.5
 ```
+
+With `fail_open`, a visitor without a pass is let through (request attribute
+`hibira_fail_open` is `true`) when the waiting page doesn't answer within
+`fail_open_timeout` seconds or answers with a 5xx. One check per room is kept
+for 15 seconds.
 
 Visitors without a pass are redirected to the hosted queue page (non-GET
 requests get a `403`). When it's their turn they come back with a signed pass,
@@ -426,7 +433,7 @@ vendor/bin/phpunit
   `php bin/console hibira:check`。記得在應用頁面的 Allowed origins 加入網站網域。
 - 支援 Symfony 6.4、7.x、8.x（PHP 8.1+），UX Turbo 2 與 3。
   `example/` 是跑在 FrankenPHP 上的即時留言板範例。
-- 等候室（waiting room）：在 controller 加 `#[WaitingRoom('presale')]`，或在 `hibira.waiting_room.paths` 設定路徑，沒有 pass 的訪客會被導到 Hibira 託管的排隊頁，輪到時帶著簽名 pass 回來並存成 HttpOnly cookie。
+- 等候室（waiting room）：在 controller 加 `#[WaitingRoom('presale')]`，或在 `hibira.waiting_room.paths` 設定路徑，沒有 pass 的訪客會被導到 Hibira 託管的排隊頁，輪到時帶著簽名 pass 回來並存成 HttpOnly cookie。設 `fail_open: true` 後，等候頁連不上時（逾時、網路錯誤或 5xx）會直接放行訪客。
 
 - **Approvals**：`$hibira->requestApproval()` 發出需要人決定的請求，把回傳的 `url` 分享給決策者，再用 `waitForApproval()` 等待結果（approved、rejected 或 expired）。
 - **Chat API**：`$hibira->chat()` 建立對話、以成員身分發訊息、讀取歷史、標記已讀與查詢使用者的對話列表；錯誤會丟出 `ChatException`。

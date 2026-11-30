@@ -16,10 +16,14 @@ use Symfony\Component\HttpFoundation\Response;
  * (non-GET requests get a 403). When it's their turn the page sends the
  * visitor back with ?hibira_pass=..., which is checked, stored in an
  * HttpOnly cookie (hibira_wr_<room>) and removed from the URL.
+ *
+ * With fail_open, a visitor without a pass is let through (request attribute
+ * "hibira_fail_open" is true) when the waiting page doesn't answer.
  */
 final class WaitingRooms
 {
     public const ATTRIBUTE = 'hibira_pass';
+    public const FAIL_OPEN_ATTRIBUTE = 'hibira_fail_open';
     private const PARAM = 'hibira_pass';
     private const PURPOSE = 'hibira-waitroom-pass.';
 
@@ -34,7 +38,48 @@ final class WaitingRooms
         private readonly string $host,
         private readonly ?string $lang = null,
         private readonly array $paths = [],
+        private readonly bool $failOpen = false,
+        private readonly float $failOpenTimeout = 1.5,
+        private ?\Closure $probe = null,
     ) {
+    }
+
+    /** @var array<string, array{0: bool, 1: int}> */
+    private array $probes = [];
+
+    /**
+     * Whether the room's waiting page answers (GET /waitroom/KEY/ROOM within
+     * fail_open_timeout seconds). A timeout, a network error or a 5xx is
+     * false. Kept for 15 seconds per room.
+     */
+    public function reachable(string $room, ?int $now = null): bool
+    {
+        $now ??= time();
+        $url = rtrim($this->host, '/').'/waitroom/'.rawurlencode($this->appKey).'/'.rawurlencode($room);
+        if (isset($this->probes[$url]) && $this->probes[$url][1] > $now) {
+            return $this->probes[$url][0];
+        }
+        try {
+            $status = ($this->probe ?? self::httpStatus(...))($url, $this->failOpenTimeout);
+        } catch (\Throwable) {
+            $status = 0;
+        }
+        $up = $status > 0 && $status < 500;
+        $this->probes[$url] = [$up, $now + 15];
+
+        return $up;
+    }
+
+    private static function httpStatus(string $url, float $timeout): int
+    {
+        $context = stream_context_create(['http' => ['method' => 'GET', 'timeout' => $timeout, 'ignore_errors' => true, 'follow_location' => 0, 'header' => "Accept: application/json\r\n"]]);
+        $body = @file_get_contents($url, false, $context, 0, 4096);
+        $headers = \function_exists('http_get_last_response_headers') ? (http_get_last_response_headers() ?? []) : ($http_response_header ?? []);
+        if (false === $body && !$headers) {
+            return 0;
+        }
+
+        return preg_match('#^HTTP/\S+\s+(\d{3})#', (string) ($headers[0] ?? ''), $m) ? (int) $m[1] : 0;
     }
 
     /**
@@ -132,6 +177,12 @@ final class WaitingRooms
 
         if ($pass = self::verifyPass($request->cookies->get($cookieName), $this->secrets, $room, $appId)) {
             $request->attributes->set(self::ATTRIBUTE, $pass);
+
+            return null;
+        }
+
+        if ($this->failOpen && !$this->reachable($room)) {
+            $request->attributes->set(self::FAIL_OPEN_ATTRIBUTE, true);
 
             return null;
         }
