@@ -75,6 +75,8 @@ final class HibiraSymfonyBundle extends AbstractBundle
                         ->scalarNode('host')->defaultNull()->info('Hosted waiting page origin. Default: scheme://host of the Hibira server')->end()
                         ->scalarNode('lang')->defaultNull()->info('Waiting page language (en, ja, ko, zh-TW, ...). Default: the browser\'s')->end()
                         ->scalarNode('previous_secret')->defaultNull()->info('Also accepted during a secret rotation')->end()
+                        ->booleanNode('fail_open')->defaultFalse()->info('Let visitors without a pass through when the waiting page does not answer (timeout, network error or 5xx)')->end()
+                        ->floatNode('fail_open_timeout')->defaultValue(1.5)->info('Seconds to wait for the waiting page before letting a visitor through')->end()
                     ->end()
                 ->end()
                 ->arrayNode('live_chat')
@@ -163,6 +165,8 @@ final class HibiraSymfonyBundle extends AbstractBundle
                 $config['waiting_room']['host'] ?? $config['scheme'].'://'.$config['host'].(\in_array((string) $config['port'], ['443', '80'], true) ? '' : ':'.$config['port']),
                 $config['waiting_room']['lang'],
                 $config['waiting_room']['paths'],
+                $config['waiting_room']['fail_open'],
+                $config['waiting_room']['fail_open_timeout'],
             ]);
         $services->alias(WaitingRooms::class, 'hibira.waiting_rooms');
         $listener = $services->set('hibira.waiting_room_listener', WaitingRoomListener::class)

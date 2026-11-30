@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Waiting rooms: `hibira.waiting_room.fail_open` lets visitors without a pass through when the waiting page doesn't answer within `fail_open_timeout` seconds (default 1.5; a timeout, network error or 5xx), instead of sending them to a page that won't load. One check per room, kept 15 seconds (`WaitingRooms::reachable()`); the request attribute `hibira_fail_open` is `true`.
+
 ## 0.4.0
 
 - Fix: Approvals and Chat API requests are signed over the decoded path, as the server checks them, so IDs with a space or `/` no longer answer 401.

@@ -111,4 +111,29 @@ final class WaitingRoomTest extends TestCase
         $this->assertStringContainsString('/wait/app-key/vip?', (string) $this->get('/vip/1')->headers->get('Location'));
         $this->assertSame('vip #7', $this->get('/vip/1', 'GET', ['hibira_wr_vip' => self::fresh('vip')])->getContent());
     }
+
+    public function testFailOpenLetsVisitorsThroughWhenTheWaitingPageIsDown(): void
+    {
+        $calls = [];
+        $rooms = new WaitingRooms('1', 'app-key', ['app-secret'], 'https://hibira.test', null, [], true, 1.5, function (string $url, float $timeout) use (&$calls) {
+            $calls[] = [$url, $timeout];
+
+            return 522;
+        });
+        $request = Request::create('https://shop.example.com/drop/1');
+        $this->assertNull($rooms->check($request, 'presale'));
+        $this->assertTrue($request->attributes->get(WaitingRooms::FAIL_OPEN_ATTRIBUTE));
+        $this->assertNull($rooms->check(Request::create('/drop/1', 'POST'), 'presale'));
+        $this->assertSame([['https://hibira.test/waitroom/app-key/presale', 1.5]], $calls, 'one check, reused');
+    }
+
+    public function testFailOpenTreatsErrorsAsDownAndKeepsTheQueueWhenUp(): void
+    {
+        $down = new WaitingRooms('1', 'app-key', ['app-secret'], 'https://hibira.test', null, [], true, 1.5, fn () => throw new \RuntimeException('timeout'));
+        $this->assertNull($down->check(Request::create('/drop/1'), 'presale'));
+        $up = new WaitingRooms('1', 'app-key', ['app-secret'], 'https://hibira.test', null, [], true, 1.5, fn () => 200);
+        $this->assertSame(302, $up->check(Request::create('/drop/1'), 'presale')?->getStatusCode());
+        $off = new WaitingRooms('1', 'app-key', ['app-secret'], 'https://hibira.test', null, [], false, 1.5, fn () => throw new \LogicException('not called'));
+        $this->assertSame(302, $off->check(Request::create('/drop/1'), 'presale')?->getStatusCode());
+    }
 }
