@@ -248,7 +248,7 @@ public function onWebhook(WebhookReceivedEvent $event): void
 
 ## Live Chat
 
-Put the [Hibira Live Chat](https://chat.hibira.io) widget on your pages, and
+Put the [Hibira Live Chat](https://hibira.io/live-chat) widget on your pages, and
 let signed-in users chat as themselves. In your base template, before `</body>`:
 
 ```twig
