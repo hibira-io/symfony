@@ -6,7 +6,7 @@ use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInt
 use Symfony\Component\Security\Core\User\UserInterface;
 
 /**
- * Hibira Live Chat (https://chat.hibira.io) on your pages. {{ hibira_live_chat() }}
+ * Hibira Live Chat (https://hibira.io/live-chat) on your pages. {{ hibira_live_chat() }}
  * renders the widget; with an identity secret (Live Chat › Settings › Widget ›
  * Verified visitors) the signed-in user chats as themselves: their ID is
  * signed, so the inbox shows their name and email and nobody can pretend to
@@ -14,7 +14,7 @@ use Symfony\Component\Security\Core\User\UserInterface;
  */
 final class LiveChat
 {
-    public const SCRIPT_URL = 'https://chat.hibira.io/w/v1.js';
+    public const SCRIPT_URL = 'https://api.hibira.io/live-chat/w/v1.js';
 
     /** @var (\Closure(UserInterface): array{id?: string|int|null, name?: ?string, email?: ?string})|null */
     private ?\Closure $describeUser = null;

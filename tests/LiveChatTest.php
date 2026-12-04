@@ -28,7 +28,7 @@ final class LiveChatTest extends TestCase
     {
         $html = (new LiveChat('ws_1', 'lcid_s', new TokenStorage()))->render(['color' => '#0a7', 'lang' => 'ja', 'launcher' => false, 'nonce' => 'n1']);
 
-        self::assertSame('<script src="https://chat.hibira.io/w/v1.js" data-workspace="ws_1" data-color="#0a7" data-lang="ja" data-launcher="none" nonce="n1" async></script>', $html);
+        self::assertSame('<script src="https://api.hibira.io/live-chat/w/v1.js" data-workspace="ws_1" data-color="#0a7" data-lang="ja" data-launcher="none" nonce="n1" async></script>', $html);
     }
 
     public function testSignedInUserIsVerifiedOnlyWithASecret(): void
@@ -69,7 +69,7 @@ final class LiveChatTest extends TestCase
         $kernel->boot();
         try {
             $html = $kernel->getContainer()->get('twig')->createTemplate('{{ hibira_live_chat({lang: "ko"}) }}')->render();
-            self::assertSame('<script src="https://chat.hibira.io/w/v1.js" data-workspace="ws_kernel" data-lang="ko" async></script>', $html);
+            self::assertSame('<script src="https://api.hibira.io/live-chat/w/v1.js" data-workspace="ws_kernel" data-lang="ko" async></script>', $html);
         } finally {
             $kernel->shutdown();
         }
